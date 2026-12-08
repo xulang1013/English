@@ -1,9 +1,11 @@
 (() => {
-  const base = new URL('.', document.currentScript.src);
+  const source = new URL(document.currentScript.src);
+  const base = new URL('.', source);
+  const through = Number(source.searchParams.get('through')) || 14;
   let active, serial = 0;
   const requests = new Map();
   const pack = id => window.EnglishAudioPacks?.[id];
-  const eligible = id => Number.isInteger(id) && id >= 1 && id <= 14;
+  const eligible = id => Number.isInteger(id) && id >= 1 && id <= through;
   function preload(id) {
     if (!eligible(id) || pack(id)) return Promise.resolve(pack(id));
     if (!requests.has(id)) {
@@ -64,5 +66,5 @@
     });}
   }
   function setRate(rate) { if(active?.media) active.media.playbackRate=rate; }
-  window.EnglishAudio = {preload, activate, stop, setRate};
+  window.EnglishAudio = {preload, activate, stop, setRate, covers:eligible};
 })();
