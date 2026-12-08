@@ -201,22 +201,62 @@ byId('backup').onchange = async event => {
 };
 render();
 
-// Seed the published archive once per browser. Later edits stay on that device.
-(async () => {
-  function saved() {
-    try { return localStorage.getItem(key) !== null; }
-    catch { return false; }
-  }
-  if (saved()) return;
+
+const publishedStateKey = 'domi-published-fingerprints-v1';
+const publishedFields = ['type','date','title','body','reason','practice','photo','mastered'];
+function hashes(row) {
+  const encoder = new TextEncoder();
+  return Promise.all(publishedFields.map(k => crypto.subtle.digest('SHA-256',encoder.encode(JSON.stringify(row[k])))
+    .then(buf => Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join(''))));
+}
+const sharedStatus = byId('shared-sync-status');
+async function refreshPublished() {
   try {
-    const response = await fetch('./archive.json');
-    if (!response.ok) throw new Error('Archive unavailable');
-    const archive = await response.json();
-    if (archive.version !== 1 || !Array.isArray(archive.records) || !archive.records.every(valid)) {
-      throw new Error('Invalid archive');
+    const res = await fetch('./archive.json?fresh='+Date.now(),{cache:'no-store'});
+    if (!res.ok) throw Error('Published archive not found');
+    const data = await res.json();
+    if (data.version !== 1 || !Array.isArray(data.records) || !data.records.every(valid) || new Set(data.records.map(r=>r.id)).size !== data.records.length) throw Error('Invalid published archive');
+    let prior=null, currentStorage=null;
+    try { currentStorage=localStorage.getItem(key); prior=JSON.parse(localStorage.getItem(publishedStateKey)||'null'); } catch {}
+    if (currentStorage !== null && !prior) {
+      const legacy=await fetch('./baseline.json');
+      if (!legacy.ok) throw Error('Migration baseline unavailable');
+      prior=await legacy.json();
     }
-    if (saved() || records.length) return;
-    try { save(archive.records); }
-    catch { records = archive.records; render(); }
-  } catch { notice('暂时无法载入初始错题档案，请刷新页面重试。'); }
-})();
+    const nextFingerprints=Object.fromEntries(await Promise.all(data.records.map(async row=>[row.id,await hashes(row)])));
+    // Re-snapshot the current state after fetching so an edit during loading is not discarded.
+    const current=records;
+    const localFingerprints=Object.fromEntries(await Promise.all(current.map(async row=>[row.id,await hashes(row)])));
+    if (current!==records) { setTimeout(refreshPublished,0); return; }
+    const localMap=new Map(current.map(row=>[row.id,row]));
+    const publishedMap=new Map(data.records.map(row=>[row.id,row]));
+    const priorMap=new Map(Object.entries(prior||{}));
+    const merged=[];
+    for(const row of data.records) {
+      const local=localMap.get(row.id), base=priorMap.get(row.id);
+      if (!local) {
+        if (!base || currentStorage === null) merged.push(row);
+        continue;
+      }
+      if(!base) { merged.push(local); continue; }
+      const result={...row}, localSig=localFingerprints[row.id];
+      publishedFields.forEach((k,i)=>{ if (localSig[i]!==base[i]) result[k]=local[k]; });
+      merged.push(result);
+    }
+    for(const local of current) {
+      if(publishedMap.has(local.id)) continue;
+      const base=priorMap.get(local.id), localSig=localFingerprints[local.id];
+      if (!base || localSig.some((x,i)=>x!==base[i])) merged.push(local);
+    }
+    try {
+      save(merged);
+      localStorage.setItem(publishedStateKey,JSON.stringify(nextFingerprints));
+    } catch {
+      records=merged; render();
+    }
+    sharedStatus.textContent='已读取 '+data.records.length+' 道公用错题。新增、编辑和复习状态仅保存在本机。';
+  } catch {
+    sharedStatus.textContent='暂时无法刷新公用错题库，已保留本机记录。下次打开会重试。';
+  }
+}
+refreshPublished();

@@ -58,7 +58,7 @@ dialog{border-top:5px solid #89c7e9;max-height:90dvh}
 <section class="stats" aria-label="记录统计"><div class="stat"><strong id="total">0</strong><span>全部记录</span></div><div class="stat"><strong id="review">0</strong><span>待复习错题</span></div><div class="stat"><strong id="mastered">0</strong><span>已掌握错题</span></div></section>
 <div class="sectionhead"><h2>学习档案</h2><div><button id="export">导出</button> <button id="import">导入</button><input hidden type="file" id="backup" accept=".json,application/json"></div></div>
 <div class="toolbar" aria-label="筛选记录"><button data-filter="all" aria-pressed="true">全部</button><button data-filter="mistake" aria-pressed="false">数学学习</button><button data-filter="english" aria-pressed="false">英语学习</button><button data-filter="other" aria-pressed="false">语文学习</button><input id="search" type="search" placeholder="搜索学习记录" aria-label="搜索学习记录"></div>
-<p id="notice" role="status" hidden></p><div class="list" id="list"></div>
+<p id="shared-sync-status" role="status" style="padding:0 16px;font-size:.9rem;color:#475569">公开题库正在加载。新增、修改等操作仍保存在本机。</p><p id="notice" role="status" hidden></p><div class="list" id="list"></div>
 <footer>记录保存在当前浏览器。换设备时可导出备份，再在新设备导入。</footer>
 </main>
 <dialog id="editor"><form id="form"><h2 id="form-title">新增记录</h2><div class="pair"><label>分类<select name="type"><option value="mistake">数学学习</option><option value="english">英语学习</option><option value="other">语文学习</option></select></label><label>日期<input required name="date" type="date"></label></div><label>标题<input required name="title" maxlength="100" placeholder="例如：两步应用题"></label><label>题目或学习内容<textarea name="body"></textarea></label><div class="record-fields"><label>错因与订正<textarea name="reason"></textarea></label><label>变式练习<textarea name="practice"></textarea></label><label>题目原图<input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif"></label><button type="button" id="remove-photo" hidden>移除原图</button></div><div class="actions"><button class="primary">保存</button><button type="button" id="cancel">取消</button></div><div id="error" role="alert"></div></form></dialog>
@@ -72,5 +72,5 @@ dialog{border-top:5px solid #89c7e9;max-height:90dvh}
   </div>
   <p id="export-message" role="status" hidden></p>
 </dialog>
-<script src="app.js?v=5-pages1"></script>
+<script src="app.js?v=5-sync1"></script>
 </html>
