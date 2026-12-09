@@ -1,0 +1,42 @@
+name: Generate lesson audio
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [index.html, scripts/render_missing_audio.py, .github/workflows/lesson-audio.yml]
+  schedule:
+    - cron: '30 23 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: lesson-audio
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng
+          pip install kokoro-onnx soundfile numpy
+      - run: |
+          curl --fail --location --retry 3 -o kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+          curl --fail --location --retry 3 -o voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+          python scripts/render_missing_audio.py
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html audio/v1/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Generate missing natural English lesson audio'
+          git push origin HEAD:main
