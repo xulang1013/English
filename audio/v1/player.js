@@ -42,27 +42,30 @@
     status.textContent = '';
     const play = data => {
       if(here !== serial) return;
-      if(!data?.[key]) { stop(); fallback(); return; }
+      if(!data?.[key]) { stop(); status.textContent='该录音片段不存在。'; return; }
       const bytes = Uint8Array.from(atob(data[key]),x => x.charCodeAt(0));
       item.url = URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));
       const media = item.media = new Audio(item.url);
       media.playbackRate = Number(document.getElementById('speed').value);
       media.preservesPitch = true; media.webkitPreservesPitch = true;
       button.textContent = '■ 停止';
+      status.textContent = '正在播放录制音频';
       media.addEventListener('ended',() => { if(serial === here) stop(); },{once:true});
       let failed = false;
       function handleError(error) {
         if (failed || here !== serial) return;
         failed = true; stop();
         if (error?.name === 'NotAllowedError') status.textContent = '音频已载入，请再点一次朗读。';
-        else { status.textContent = '暂时无法播放录音，已切换到设备朗读。'; fallback(); }
+        else { status.textContent = '录音播放失败：'+(error?.name || '媒体错误')+'。请重试。'; }
       }
       media.addEventListener('error',handleError,{once:true});
       media.play().catch(handleError);
     };
     if (pack(id)) play(pack(id));
-    else {button.textContent = '正在载入…'; preload(id).then(play,() => {
-      if (serial === here) {stop(); status.textContent = '录音未载入，已切换到设备朗读。'; fallback();}
+    else {button.textContent = '正在载入…'; status.textContent='正在加载录音，请稍候。'; preload(id).then(() => {
+      if (serial === here) {stop(); status.textContent='录音已加载，请再点一次播放。';}
+    },() => {
+      if (serial === here) {stop(); status.textContent='录音加载失败，请检查网络后重试。';}
     });}
   }
   function setRate(rate) { if(active?.media) active.media.playbackRate=rate; }
