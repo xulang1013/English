@@ -11,7 +11,7 @@
     if (!requests.has(id)) {
       const pending = new Promise((resolve,reject) => {
         const script = document.createElement('script');
-        script.src = new URL('lesson-' + String(id).padStart(2,'0') + '.js' + (id === 17 ? '?v=20261211-fix1' : id === 21 ? '?v=20261214-fix1' : ''),base).href;
+        script.src = new URL('lesson-' + String(id).padStart(2,'0') + '.js' + (id === 24 ? '?v=hotel-r2' : id === 17 ? '?v=20261211-fix1' : id === 21 ? '?v=20261214-fix1' : ''),base).href;
         const finish = () => { clearTimeout(timer); script.remove(); };
         const timer = setTimeout(() => { finish(); reject(new Error('Audio load timed out')); },30000);
         script.onload = () => { finish(); pack(id) ? resolve(pack(id)) : reject(new Error('Audio pack empty')); };
