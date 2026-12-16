@@ -13,7 +13,12 @@ k=None
 for l in lessons:
     n=l[0]
     path=folder/f'lesson-{n:02d}.js'
-    if path.exists(): continue
+    refresh = n == 24 and l[1] == '旅行住宿：提前到店与寄存行李'
+    marker = '// hotel-r2'
+    if path.exists():
+        if not refresh or path.read_text().startswith(marker): continue
+        archive = folder/'lesson-24-meeting.js'
+        if not archive.exists(): archive.write_bytes(path.read_bytes())
     if k is None: k=Kokoro('kokoro-v1.0.onnx','voices-v1.0.bin')
     def synth(t,role='A'):
         return k.create(t,voice='am_michael' if role=='B' else 'af_bella',speed=.94 if role=='B' else .93,lang='en-us')
@@ -35,10 +40,11 @@ for l in lessons:
             parts.append(samples)
         pack['full']=encode(np.concatenate(parts),rate)
         for key,idx,role in [('listen',5,'A'),('prompt',9,'A'),('answer',10,'B')]: pack[key]=encode(*synth(l[idx],role))
-        path.write_text('window.EnglishAudioPacks ||= Object.create(null);\nwindow.EnglishAudioPacks['+str(n)+']='+json.dumps(pack,separators=(',',':'))+';\n')
+        path.write_text((marker+'\n' if refresh else '')+'window.EnglishAudioPacks ||= Object.create(null);\nwindow.EnglishAudioPacks['+str(n)+']='+json.dumps(pack,separators=(',',':'))+';\n')
 through=0
 for n in range(1,max(l[0] for l in lessons)+1):
     if not (folder/f'lesson-{n:02d}.js').exists(): break
+    if n == 24 and lessons[n-1][1] == '旅行住宿：提前到店与寄存行李' and not (folder/'lesson-24.js').read_text().startswith('// hotel-r2'): break
     through=n
 s2,count=re.subn(r'(player\.js\?through=)\d+',lambda m:m[1]+str(through),s)
 assert count==1
